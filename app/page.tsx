@@ -5,6 +5,7 @@ import {
   ChevronRight,
   FileText,
   FolderUp,
+  GraduationCap,
   Menu,
   MessageSquarePlus,
   Send,
@@ -18,6 +19,7 @@ import { useDropzone, type DropEvent } from 'react-dropzone';
 import ReactMarkdown from 'react-markdown';
 import DocumentTree from './components/DocumentTree';
 import PasswordGate from './components/PasswordGate';
+import QuizModal from './components/QuizModal';
 import SetupDiagnostics from './components/SetupDiagnostics';
 import SettingsModal, { loadSettings } from './components/SettingsModal';
 import type {
@@ -139,6 +141,7 @@ export default function Home() {
   const [isResizing, setIsResizing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [quizOpen, setQuizOpen] = useState(false);
   const [diagnostics, setDiagnostics] = useState<DiagnosticsResult | null>(null);
   const [settings, setSettings] = useState<ChatSettings>(DEFAULT_SETTINGS);
   const [expandedSources, setExpandedSources] = useState<Set<number>>(new Set());
@@ -667,6 +670,9 @@ export default function Home() {
   ];
 
   const searchScope = scopeLabel(selectedDocIds, documents.map((d) => d.id), documentsLoaded);
+  // What a quiz covers, worked out like a chat question's search. null: not loaded yet.
+  const quizScope = retrievalScope(selectedDocIds, documents.map((d) => d.id), documentsLoaded);
+  const canQuiz = quizScope !== null && documents.length > 0 && quizScope?.length !== 0;
 
   const handleNewChat = () => {
     if (messages.length > 0 && !confirm('Start a new chat? Current conversation will be cleared.')) {
@@ -735,6 +741,14 @@ export default function Home() {
               Dismiss
             </button>
           </div>
+        )}
+
+        {quizOpen && (
+          <QuizModal
+            documentIds={quizScope ?? undefined}
+            chatModel={settings.chat_model}
+            onClose={() => setQuizOpen(false)}
+          />
         )}
 
         {/* Settings Modal */}
@@ -1031,6 +1045,20 @@ export default function Home() {
           {/* Input */}
           <div className="border-t border-slate-200 bg-white p-4">
             <form onSubmit={handleSubmit} className="max-w-3xl mx-auto flex gap-3">
+              <button
+                type="button"
+                onClick={() => setQuizOpen(true)}
+                disabled={!canQuiz || isLoading}
+                className="px-3 py-3 flex items-center gap-2 text-sm text-columbia-700 border border-columbia-300 rounded-xl hover:bg-columbia-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                title={
+                  canQuiz
+                    ? `Quiz me on ${searchScope}`
+                    : 'Tick at least one document in the sidebar to be quizzed on it'
+                }
+              >
+                <GraduationCap className="w-5 h-5" />
+                <span className="hidden sm:inline">Quiz me</span>
+              </button>
               <input
                 type="text"
                 value={input}
